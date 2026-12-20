@@ -6,6 +6,9 @@ A terminal-based **Management Information System (MIS)** for managing cinema mov
 
 ## Features Overview
 
+- **Human-Friendly Interactive Menu + Command Mode:**
+  - Launches into a clean, guided numbered menu (`Customer Menu`, `Staff Menu`, `Reports`, `Command Mode`, `Save & Exit`).
+  - Option `4` opens the classic `cinema>` command prompt (and one-shot command execution is also supported from the terminal).
 - **Connected Entities (4+):** `Movie`, `Session`, `Seat` (`SeatStatus`), `Booking`, and `WaitlistEntry`.
 - **Full CRUD:**
   - **Movies:** add, list/filter/sort, find, update, safe delete (blocked while referenced by any session).
@@ -21,12 +24,12 @@ A terminal-based **Management Information System (MIS)** for managing cinema mov
   7. **Turkish-locale safety:** all ID and seat code normalization uses `Locale.ENGLISH` (`i1` → `I1`, never `İ1`).
   8. **FIFO waitlist (`ArrayDeque`):** notified automatically when a booking is cancelled and enough seats become available.
 - **Search & Filter:** filter movies (`--genre`, `--title`, `--min-duration`, `--max-duration`, `--sort`), sessions (`--movie`, `--hall`, `--date`, `--min-available`, `--sort`), and bookings (`--customer`, `--session`, `--status`).
-- **Stream-Based Reports & CSV Export:** `occupancy`, `popular-movies`, `revenue`, `customer-activity`, plus `report export --report <name> --out <path>` using safe atomic writes.
+- **Stream-Based Reports & CSV Export:** `occupancy`, `popular-movies`, `revenue`, `customer-activity`, plus CSV export using safe atomic writes.
 - **Dual Storage Backends (Bonus):**
   - Default: **UTF-8 CSV files** (`--storage file`) with `java.nio.file`, try-with-resources, temp file + `ATOMIC_MOVE`.
   - Bonus: **Embedded H2 JDBC database** (`--storage db`) implementing the exact same `Repository<T, ID>` interface, using `PreparedStatement` only, creating tables automatically on startup, and running core booking/cancellation processes inside JDBC transactions (`commit` / `rollback`).
 - **Background Concurrency:** `ScheduledExecutorService` daemon thread auto-saves dirty state every `CINEMA_AUTOSAVE_SECONDS` seconds (default `60`) and shuts down cleanly on exit.
-- **Robust CLI Handling:** `--help`, `--version`, `--data-dir`, `--storage`; exit code `0` on success, `2` on wrong usage; results go to `stdout`, errors go to `stderr`. Bad input never crashes the program.
+- **Robust Input & Error Handling:** `--help`, `--version`, `--data-dir`, `--storage`; exit code `0` on success, `2` on wrong usage; results go to `stdout`, errors go to `stderr`. Bad input never crashes the program.
 
 ---
 
@@ -50,14 +53,17 @@ This runs the JUnit 5 test suite and builds the self-contained runnable JAR (inc
 
 ### Run Options
 ```bash
+# Help & version
 java -jar target/cinema-booking-system.jar --help
 java -jar target/cinema-booking-system.jar --version
-java -jar target/cinema-booking-system.jar --data-dir ./data
-java -jar target/cinema-booking-system.jar --data-dir ./data-db --storage db
-```
 
-One-shot command mode is also supported:
-```bash
+# Launch interactive menu with CSV storage (default)
+java -jar target/cinema-booking-system.jar --data-dir ./data
+
+# Launch interactive menu with embedded H2 database storage (bonus)
+java -jar target/cinema-booking-system.jar --data-dir ./data-db --storage db
+
+# One-shot command mode (scripting / quick checks)
 java -jar target/cinema-booking-system.jar --data-dir ./data movie list
 ```
 
@@ -74,7 +80,35 @@ CINEMA_AUTOSAVE_SECONDS=30 CINEMA_TICKET_PRICE=180 java -jar target/cinema-booki
 
 ---
 
-## Commands Reference
+## Interactive Menu Overview
+
+When started without a one-shot command, the program opens a guided menu:
+
+```text
+==============================================
+        CINEMA TICKET BOOKING SYSTEM          
+                 v1.0.0
+==============================================
+  Storage   : CSV Files  |  Auto-save: 60s
+  Overview  : 3 movie(s) | 4 session(s) | 1 active booking(s)
+----------------------------------------------
+  1) Customer Menu  (browse, reserve, cancel)
+  2) Staff Menu     (manage movies, sessions, seats)
+  3) Reports        (stats & CSV export)
+  4) Command Mode   (type commands like 'help')
+  0) Save & Exit
+----------------------------------------------
+Your choice:
+```
+
+- **1) Customer Menu:** Browse Movies & Sessions, Search Movies, Search Sessions, Reserve Seats (shows visual seat map), View Booking Details, Cancel a Booking (with confirmation & waitlist notification), Join Waitlist.
+- **2) Staff Menu:** Add/Update/Delete Movie, Add/Update/Delete Session, Block/Unblock Seat(s) with live seat map preview, View/Filter All Bookings, View Waitlist.
+- **3) Reports:** Session Occupancy, Popular Movies, Revenue by Hall, Customer Activity, Export Report to CSV.
+- **4) Command Mode:** Opens the `cinema>` prompt where every `@Command` below can be typed directly (`back` returns to the menu, `exit` saves and quits).
+
+---
+
+## Commands Reference (Command Mode & One-Shot Mode)
 
 | Command | Description |
 |---|---|
@@ -106,17 +140,42 @@ CINEMA_AUTOSAVE_SECONDS=30 CINEMA_TICKET_PRICE=180 java -jar target/cinema-booki
 | `report customer-activity` | Summarize bookings, seats, and spend per customer (Streams). |
 | `report export --report occupancy --out ./occupancy.csv` | Export any report to CSV with atomic write. |
 
-### Example Session
+### Example Session (Menu + Command Mode)
 ```text
 $ java -jar target/cinema-booking-system.jar --data-dir ./data
-Cinema Ticket Booking System v1.0.0
-Storage   : file (CSV in /path/to/data)
-Auto-save : every 60s (env: CINEMA_AUTOSAVE_SECONDS)
-Type 'help' to list commands, or 'exit' to quit.
-cinema> movie add --id M4 --title "Interstellar" --genre "Sci-Fi" --duration 169
-Movie added: M4 - Interstellar (Sci-Fi, 169 min)
-cinema> booking reserve --session S1 --customer "Ali Kaya" --seats A1,A2
-Reservation confirmed!
+==============================================
+        CINEMA TICKET BOOKING SYSTEM          
+                 v1.0.0
+==============================================
+  Storage   : CSV Files  |  Auto-save: 60s
+  Overview  : 3 movie(s) | 4 session(s) | 1 active booking(s)
+----------------------------------------------
+  1) Customer Menu  (browse, reserve, cancel)
+  2) Staff Menu     (manage movies, sessions, seats)
+  3) Reports        (stats & CSV export)
+  4) Command Mode   (type commands like 'help')
+  0) Save & Exit
+----------------------------------------------
+Your choice: 1
+
+--- Customer Menu ---
+  ...
+Your choice: 4
+Choose Session ID (0 to cancel): S1
+
+=== Seat Map: S1 - Avengers: Doomsday (Hall 1, 2026-12-21 18:00, Price: 150.00) ===
+            [ SCREEN ]
+----------------------------------
+Row A:  [O] A1  [O] A2  [O] A3  [O] A4
+Row B:  [O] B1  [O] B2  [-] B3  [O] B4
+Row C:  [O] C1  [O] C2  [O] C3  [X] C4
+----------------------------------
+Legend: [O] Available  [X] Reserved  [-] Blocked
+
+Your name (0 to cancel): Ali Kaya
+Seat(s) to reserve, e.g. A1, A2 (0 to cancel): A1, A2
+
+Great! Your reservation is confirmed:
 ----------------------------------
 Booking ID : BK-102
 Status     : ACTIVE
@@ -127,8 +186,9 @@ Hall       : Hall 1
 Date/Time  : 2026-12-21 18:00
 Seats      : A1, A2
 Total Price: 300.00
-...
 ----------------------------------
+
+--- Back to Main Menu -> Option 4 (Command Mode) ---
 cinema> report occupancy
 === Session Occupancy Report ===
 ID     Movie                      Hall     Date/Time         Total  Res  Blk Avail   Occ %
@@ -146,7 +206,7 @@ Data saved. Goodbye!
 
 | Data Structure | Where Used | Why It Was Chosen |
 |---|---|---|
-| `ConcurrentHashMap<String, T>` | `InMemoryRepository<T>` | O(1) lookup by normalized ID and thread-safe access while the background auto-save thread reads snapshots concurrently with user commands. |
+| `ConcurrentHashMap<String, T>` | `InMemoryRepository<T>` | O(1) lookup by normalized ID and thread-safe access while the background auto-save thread reads snapshots concurrently with user actions. |
 | `LinkedHashMap<String, Seat>` | `Session.seats` | Combines O(1) seat lookup by code (`"B3"`) with guaranteed row-major insertion order (`A1..A4, B1..B4`) for clean seat map rendering. |
 | `LinkedHashSet<String>` | Seat validation in `CinemaManager` | Detects duplicate seat codes in O(1) while preserving the customer's requested seat order. |
 | `ArrayDeque<WaitlistEntry>` | `CinemaManager.waitlist` | Efficient FIFO queue (`addLast` / iteration) for customers waiting for seats in busy sessions. |
@@ -161,7 +221,7 @@ Data saved. Goodbye!
 | Week | Topic | Implementation |
 |---|---|---|
 | 1 | Command line | `--help`, `--version`, `--data-dir`, `--storage`, env vars `CINEMA_AUTOSAVE_SECONDS` & `CINEMA_TICKET_PRICE`, exit code `0`/`2`, stdout/stderr split (`AppConfig`, `CinemaApp`). |
-| 2 | Git | Git repository with structured commits and `v1.0.0` tag. |
+| 2 | Git | Git repository with 6 commits and `v1.0.0` tag. |
 | 3 | Maven | `pom.xml` + Maven wrapper (`./mvnw`), Java 25 (`<release>25</release>`), runnable shaded JAR. |
 | 4 | Data structures | Purposeful `ConcurrentHashMap`, `LinkedHashMap`, `LinkedHashSet`, `ArrayDeque`, `TreeMap`, `List`, records, and `equals`/`hashCode`. |
 | 5 | Files | UTF-8 CSV persistence via `java.nio.file`, try-with-resources, temp file + `ATOMIC_MOVE`, plus CSV report export (`CsvUtils`, `FileStorageBackend`). |
@@ -176,14 +236,21 @@ Data saved. Goodbye!
 
 ---
 
-## Design Diagrams (from BIM209)
-Original UML diagrams carried over from our BIM209 project are available in [`docs/`](docs/):
-- `docs/class_diagram.png` / `docs/class_diagram.violet.html`
-- `docs/use_case_diagram.png` / `docs/use_case_diagram.violet.html`
+## Project Structure & Design Diagrams
+
+- `src/main/java/com/cinema/annotation/` — `@Command`, `@NotBlank`, `@Range`, `Validator`
+- `src/main/java/com/cinema/model/` — `Movie`, `Seat`, `SeatStatus`, `Session`, `Booking`, `WaitlistEntry`
+- `src/main/java/com/cinema/repository/` — `Repository<T, ID>`, `InMemoryRepository`, `CsvUtils`, `FileStorageBackend`, `DatabaseManager`, `Jdbc*Repository`, `JdbcStorageBackend`
+- `src/main/java/com/cinema/service/` — `CinemaManager`, `ReportService`, `AutoSaveService`
+- `src/main/java/com/cinema/cli/` — `AppConfig`, `CinemaApp`, `InteractiveMenuUI`, `CommandTokenizer`, `CommandRegistry`, `CinemaCommands`
+- `src/test/java/com/cinema/` — 21 JUnit 5 tests (`CinemaManagerTest`, `PersistenceAndDatabaseTest`, `CliReportsAndAnnotationsTest`)
+- `docs/` — Original UML diagrams carried over from BIM209 (`class_diagram.png`, `class_diagram.violet.html`, `use_case_diagram.png`, `use_case_diagram.violet.html`)
 
 ---
 
 ## Team Members & Contributions
+*(Please review and adjust to match your team's final division of work.)*
+
 - **Kemal Alperen ÖZKARA (10138815186):** Domain models (`Movie`, `Seat`, `Session`, `Booking`, `WaitlistEntry`), schedule conflict & date/time validation, `CinemaManager` core business logic.
 - **İrfan Arda KOYGUN (10505256598):** Generic `Repository<T, ID>`, CSV atomic persistence (`CsvUtils`, `FileStorageBackend`), H2 JDBC bonus backend (`DatabaseManager`, `Jdbc*Repository`), Maven build & wrapper.
-- **Eren KESGİN (10433261268):** Custom annotations (`@Command`, `@NotBlank`, `@Range`, `Validator`), CLI & `CommandRegistry`, Stream reports & CSV export (`ReportService`), `AutoSaveService`, and JUnit 5 test suite.
+- **Eren KESGİN (10433261268):** Custom annotations (`@Command`, `@NotBlank`, `@Range`, `Validator`), CLI & `InteractiveMenuUI` & `CommandRegistry`, Stream reports & CSV export (`ReportService`), `AutoSaveService`, and JUnit 5 test suite.
