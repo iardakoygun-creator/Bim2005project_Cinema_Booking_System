@@ -67,6 +67,22 @@ java -jar target/cinema-booking-system.jar --data-dir ./data-db --storage db
 java -jar target/cinema-booking-system.jar --data-dir ./data movie list
 ```
 
+### Quick Launch Scripts (Optional)
+For convenience, OS-specific launcher scripts are included in the project root. If `target/cinema-booking-system.jar` does not exist yet, they build it automatically with the Maven wrapper and forward any CLI arguments you pass:
+```bash
+# Windows (PowerShell / CMD)
+.\run-on-windows.bat
+.\run-on-windows.bat --data-dir .\data-db --storage db
+
+# Linux
+chmod +x ./run-on-linux.sh
+./run-on-linux.sh
+
+# macOS
+chmod +x ./run-on-mac.sh
+./run-on-mac.sh
+```
+
 ### Environment Variables
 | Variable | Default | Purpose |
 |---|---|---|
@@ -221,7 +237,7 @@ Data saved. Goodbye!
 | Week | Topic | Implementation |
 |---|---|---|
 | 1 | Command line | `--help`, `--version`, `--data-dir`, `--storage`, env vars `CINEMA_AUTOSAVE_SECONDS` & `CINEMA_TICKET_PRICE`, exit code `0`/`2`, stdout/stderr split (`AppConfig`, `CinemaApp`). |
-| 2 | Git | Git repository with 8 commits and `v1.0.0` tag. |
+| 2 | Git | Git repository with 9 commits and `v1.0.0` tag. |
 | 3 | Maven | `pom.xml` + Maven wrapper (`./mvnw`), Java 25 (`<release>25</release>`), runnable shaded JAR. |
 | 4 | Data structures | Purposeful `ConcurrentHashMap`, `LinkedHashMap`, `LinkedHashSet`, `ArrayDeque`, `TreeMap`, `List`, records, and `equals`/`hashCode`. |
 | 5 | Files | UTF-8 CSV persistence via `java.nio.file`, try-with-resources, temp file + `ATOMIC_MOVE`, plus CSV report export (`CsvUtils`, `FileStorageBackend`). |
