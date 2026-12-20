@@ -221,7 +221,7 @@ Data saved. Goodbye!
 | Week | Topic | Implementation |
 |---|---|---|
 | 1 | Command line | `--help`, `--version`, `--data-dir`, `--storage`, env vars `CINEMA_AUTOSAVE_SECONDS` & `CINEMA_TICKET_PRICE`, exit code `0`/`2`, stdout/stderr split (`AppConfig`, `CinemaApp`). |
-| 2 | Git | Git repository with 6 commits and `v1.0.0` tag. |
+| 2 | Git | Git repository with 8 commits and `v1.0.0` tag. |
 | 3 | Maven | `pom.xml` + Maven wrapper (`./mvnw`), Java 25 (`<release>25</release>`), runnable shaded JAR. |
 | 4 | Data structures | Purposeful `ConcurrentHashMap`, `LinkedHashMap`, `LinkedHashSet`, `ArrayDeque`, `TreeMap`, `List`, records, and `equals`/`hashCode`. |
 | 5 | Files | UTF-8 CSV persistence via `java.nio.file`, try-with-resources, temp file + `ATOMIC_MOVE`, plus CSV report export (`CsvUtils`, `FileStorageBackend`). |
@@ -249,7 +249,6 @@ Data saved. Goodbye!
 ---
 
 ## Team Members & Contributions
-*(Please review and adjust to match your team's final division of work.)*
 
 - **Kemal Alperen ÖZKARA (10138815186):** Domain models (`Movie`, `Seat`, `Session`, `Booking`, `WaitlistEntry`), schedule conflict & date/time validation, `CinemaManager` core business logic.
 - **İrfan Arda KOYGUN (10505256598):** Generic `Repository<T, ID>`, CSV atomic persistence (`CsvUtils`, `FileStorageBackend`), H2 JDBC bonus backend (`DatabaseManager`, `Jdbc*Repository`), Maven build & wrapper.
