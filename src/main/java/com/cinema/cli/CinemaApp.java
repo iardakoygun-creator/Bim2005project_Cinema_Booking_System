@@ -11,7 +11,6 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
 import java.util.Locale;
 
 /**
@@ -79,31 +78,10 @@ public class CinemaApp {
             Runtime.getRuntime().addShutdownHook(shutdownHook);
 
             autoSave.start();
-            System.out.println("Cinema Ticket Booking System v" + AppConfig.VERSION);
-            System.out.println("Storage   : " + storage.modeName());
-            System.out.println("Auto-save : every " + autoSave.getIntervalSeconds()
-                    + "s (env: " + AppConfig.ENV_AUTOSAVE_SECONDS + ")");
-            System.out.println("Type 'help' to list commands, or 'exit' to quit.");
 
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8))) {
-                while (!commands.isExitRequested()) {
-                    System.out.print("cinema> ");
-                    System.out.flush();
-                    String line = reader.readLine();
-                    if (line == null) {
-                        break;
-                    }
-                    String trimmed = line.trim();
-                    if (trimmed.isEmpty()) {
-                        continue;
-                    }
-                    try {
-                        List<String> tokens = CommandTokenizer.tokenize(trimmed);
-                        registry.dispatch(tokens);
-                    } catch (IllegalArgumentException e) {
-                        System.err.println("Error: " + e.getMessage());
-                    }
-                }
+                InteractiveMenuUI menu = new InteractiveMenuUI(manager, reports, registry, commands, autoSave, reader);
+                menu.start();
             } catch (IOException e) {
                 System.err.println("Input error: " + e.getMessage());
             } finally {
