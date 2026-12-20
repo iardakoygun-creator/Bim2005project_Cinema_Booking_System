@@ -1,0 +1,11 @@
+target/
+data/
+*.class
+*.mv.db
+*.trace.db
+*.tmp
+cinema_data.txt
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
